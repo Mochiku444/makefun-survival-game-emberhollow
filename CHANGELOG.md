@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.1 — 2026-12-01 (bug-fix round, local only — not pushed)
+
+- Touch building works: input rebuilt on Pointer Events — in build
+  mode a finger drags the ghost and lifting it places the building
+  (Campfire, Torch, Wall, Tent all verified with costs deducted).
+- HUD no longer overflows at 320–412 px widths: the stats day row
+  wraps, labels wrap, and the Build panel's quality select stays
+  inside the panel.
+- Toasts on touch devices rise clear of the Eat/Swing/Gather buttons.
+- Gloom light-fear is per-source: a Gloom only creeps into the light
+  of the fire the keeper is actually standing in.
+- Regression suite scripts/regression.mjs (42 checks) and repro
+  script scripts/repro.mjs added; full evidence in BUGFIX-REPORT.md.
+
 ## 1.0.0 — 2026-12-01
 
 First release of EMBERHOLLOW, built for the make.fun "Make the best

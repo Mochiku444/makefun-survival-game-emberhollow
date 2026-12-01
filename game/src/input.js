@@ -1,12 +1,18 @@
 // EMBERHOLLOW — input: keyboard and mouse first (the bounty asks for
 // them), with a dynamic floating touch joystick as a second scheme
-// that never interferes with the first.
+// that never interferes with the first. All pointer work — mouse and
+// touch alike — runs through Pointer Events: one code path updates
+// pointerWorld, drives the build ghost, and places buildings, so a
+// finger can do everything a mouse can. In build mode a touch drags
+// the ghost and LIFTING the finger places the building; the joystick
+// yields to build mode while it is armed.
 'use strict';
 window.EH = window.EH || {};
 
 EH.Input = {
   pointerWorld: { x: 0, y: 0 },
   touch: { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 },
+  buildPointerId: null,
 
   init(canvas, view, hooks) {
     const G = EH.Game;
@@ -36,76 +42,98 @@ EH.Input = {
       const r = canvas.getBoundingClientRect();
       return { x: clientX - r.left + view.camX, y: clientY - r.top + view.camY };
     };
-    canvas.addEventListener('mousemove', (e) => {
-      this.pointerWorld = toWorld(e.clientX, e.clientY);
-      const p = G.state && G.state.player;
-      if (p && !G.state.buildMode) { /* mouse does not steer facing; keys do */ }
-    });
-    canvas.addEventListener('mousedown', (e) => {
-      EH.Audio.ensure();
-      if (!G.started || G.over || G.paused) return;
-      this.pointerWorld = toWorld(e.clientX, e.clientY);
-      if (e.button === 2) {
-        if (G.state.buildMode) { G.state.buildMode = null; G.state.ghost = null; }
-        return;
-      }
-      if (e.button !== 0) return;
-      if (G.state.buildMode) { G.placeBuild(); return; }
-      // Click a node to gather it, click elsewhere to swing that way.
-      const p = G.state.player;
-      const node = G.nearestNode();
-      const w = this.pointerWorld;
-      if (node && Math.hypot(node.x - w.x, node.y - w.y) < 44 && Math.hypot(node.x - p.x, node.y - p.y) < EH.CONFIG.reach + 20) {
-        G.gather(node);
-      } else {
-        p.faceX = w.x - p.x; p.faceY = w.y - p.y;
-        const l = Math.hypot(p.faceX, p.faceY) || 1; p.faceX /= l; p.faceY /= l;
-        G.swing();
-      }
-    });
-    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-
-    // Dynamic floating joystick: the stick is born where the finger
-    // lands on the left half, dies when the finger lifts.
     const stick = document.getElementById('stick');
     const knob = document.getElementById('stickKnob');
-    canvas.addEventListener('touchstart', (e) => {
-      EH.Audio.ensure();
-      for (const t of e.changedTouches) {
-        if (this.touch.active || t.clientX > innerWidth * 0.55) continue;
-        this.touch = { active: true, id: t.identifier, ox: t.clientX, oy: t.clientY, dx: 0, dy: 0 };
-        if (stick) {
-          stick.style.display = 'block';
-          stick.style.left = `${t.clientX - 55}px`; stick.style.top = `${t.clientY - 55}px`;
-          knob.style.transform = 'translate(0px,0px)';
-        }
+    const endStick = () => {
+      this.touch = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
+      if (stick) stick.style.display = 'none';
+    };
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse') {
+        this.pointerWorld = toWorld(e.clientX, e.clientY);
+        return;
       }
-      e.preventDefault();
-    }, { passive: false });
-    canvas.addEventListener('touchmove', (e) => {
-      for (const t of e.changedTouches) {
-        if (!this.touch.active || t.identifier !== this.touch.id) continue;
-        let dx = t.clientX - this.touch.ox, dy = t.clientY - this.touch.oy;
+      // Touch / pen: the build finger drags the ghost; the joystick
+      // finger steers the keeper. The two never share a pointer id.
+      if (this.buildPointerId === e.pointerId) {
+        this.pointerWorld = toWorld(e.clientX, e.clientY);
+        return;
+      }
+      if (this.touch.active && e.pointerId === this.touch.id) {
+        let dx = e.clientX - this.touch.ox, dy = e.clientY - this.touch.oy;
         const d = Math.hypot(dx, dy), max = 46;
         if (d > max) { dx = dx / d * max; dy = dy / d * max; }
         this.touch.dx = dx / max; this.touch.dy = dy / max;
         if (knob) knob.style.transform = `translate(${dx}px,${dy}px)`;
       }
-      e.preventDefault();
-    }, { passive: false });
-    const endTouch = (e) => {
-      for (const t of e.changedTouches) {
-        if (this.touch.active && t.identifier === this.touch.id) {
-          this.touch = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
-          if (stick) stick.style.display = 'none';
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      EH.Audio.ensure();
+      if (!G.started || G.over || G.paused) return;
+      if (e.pointerType !== 'mouse') e.preventDefault(); // no synthesized mouse events
+      try { canvas.setPointerCapture(e.pointerId); } catch { /* capture is best-effort */ }
+
+      if (e.pointerType === 'mouse') {
+        this.pointerWorld = toWorld(e.clientX, e.clientY);
+        if (e.button === 2) {
+          if (G.state.buildMode) { G.state.buildMode = null; G.state.ghost = null; }
+          return;
+        }
+        if (e.button !== 0) return;
+        if (G.state.buildMode) { G.placeBuild(); return; }
+        // Click a node to gather it, click elsewhere to swing that way.
+        const p = G.state.player;
+        const node = G.nearestNode();
+        const w = this.pointerWorld;
+        if (node && Math.hypot(node.x - w.x, node.y - w.y) < 44 && Math.hypot(node.x - p.x, node.y - p.y) < EH.CONFIG.reach + 20) {
+          G.gather(node);
+        } else {
+          p.faceX = w.x - p.x; p.faceY = w.y - p.y;
+          const l = Math.hypot(p.faceX, p.faceY) || 1; p.faceX /= l; p.faceY /= l;
+          G.swing();
+        }
+        return;
+      }
+
+      // Touch / pen. Build mode claims the finger: it drags the ghost
+      // and places on release, so the player can aim before paying.
+      if (G.state.buildMode) {
+        if (this.buildPointerId === null) {
+          this.buildPointerId = e.pointerId;
+          this.pointerWorld = toWorld(e.clientX, e.clientY);
+        }
+        return;
+      }
+      // Dynamic floating joystick: the stick is born where the finger
+      // lands on the left half, dies when the finger lifts.
+      if (!this.touch.active && e.clientX <= innerWidth * 0.55) {
+        this.touch = { active: true, id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0 };
+        if (stick) {
+          stick.style.display = 'block';
+          stick.style.left = `${e.clientX - 55}px`; stick.style.top = `${e.clientY - 55}px`;
+          knob.style.transform = 'translate(0px,0px)';
         }
       }
-    };
-    canvas.addEventListener('touchend', endTouch);
-    canvas.addEventListener('touchcancel', endTouch);
-    addEventListener('orientationchange', () => {
-      this.touch = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
-      if (stick) stick.style.display = 'none';
     });
+
+    const endPointer = (e) => {
+      if (this.buildPointerId === e.pointerId) {
+        this.buildPointerId = null;
+        // Release places the building — but a cancelled gesture
+        // (pointercancel) must never spend resources.
+        if (e.type === 'pointerup' && G.started && !G.over && !G.paused && G.state.buildMode) {
+          this.pointerWorld = toWorld(e.clientX, e.clientY);
+          G.updateGhost();
+          G.placeBuild();
+        }
+      }
+      if (this.touch.active && e.pointerId === this.touch.id) endStick();
+    };
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', endPointer);
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    addEventListener('orientationchange', () => { endStick(); this.buildPointerId = null; });
   },
 };

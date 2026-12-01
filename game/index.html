@@ -54,14 +54,17 @@
   .buildBtn.armed{ background:var(--pink); border-color:var(--brown); }
   .buildBtn.cant{ opacity:.55; }
   #sysRow{ display:flex; gap:6px; }
+  #sysRow > *{ min-width:0; }
+  #qualitySel{ text-overflow:ellipsis; }
   .sysBtn{ flex:1; font:inherit; font-size:11px; font-weight:700; padding:6px 4px; border-radius:9px;
     border:2px solid rgba(128,107,90,.4); background:#FFF6E3; color:var(--ink); cursor:pointer; min-height:36px; }
   #qualitySel{ flex:1; font:inherit; font-size:11px; font-weight:700; border-radius:9px;
     border:2px solid rgba(128,107,90,.4); background:#FFF6E3; color:var(--ink); min-height:36px; }
 
   #toast{ position:absolute; left:50%; bottom:calc(86px + env(safe-area-inset-bottom)); transform:translateX(-50%);
-    max-width:min(560px,88vw); text-align:center; padding:9px 16px; font-weight:700;
+    max-width:min(560px,88vw); text-align:center; padding:9px 16px; font-weight:700; overflow-wrap:break-word;
     font-size:clamp(12px,2vw,15px); opacity:0; transition:opacity .25s; pointer-events:none; }
+  @media (pointer:coarse){ #toast{ bottom:calc(126px + env(safe-area-inset-bottom)); max-width:min(560px,92vw); } }
   #toast.show{ opacity:1; }
   #controlsHint{ position:absolute; left:50%; bottom:calc(10px + env(safe-area-inset-bottom)); transform:translateX(-50%);
     padding:6px 14px; font-size:clamp(10px,1.5vw,12px); font-weight:600; white-space:nowrap; }
@@ -75,6 +78,13 @@
     #inv{ gap:7px; padding:5px 8px; }
     .invItem small{ display:none; }
     #buildPanel{ width:132px; }
+    #stats{ width:min(196px,50vw); padding:7px 9px; }
+    .barLabel{ width:auto; white-space:nowrap; }
+    #dayRow{ flex-wrap:wrap; row-gap:2px; }
+    #dayLabel{ white-space:normal; }
+    #nightLabel{ margin-left:0; white-space:normal; }
+    #dial{ width:26px; height:26px; }
+    #controlsHint{ white-space:normal; text-align:center; max-width:92vw; }
   }
   #stick{ position:fixed; width:110px; height:110px; border-radius:50%; display:none; z-index:5;
     border:2px solid rgba(255,246,227,.8); background:rgba(255,246,227,.18); pointer-events:none; }
@@ -150,7 +160,7 @@
     <p>Keep a fire lit. Keep your stomach full.<br>See how many nights the hollow lets you keep.</p>
     <button class="bigBtn" id="startBtn">▶ &nbsp;SURVIVE</button>
     <p class="keys">WASD / arrows move · E gather · Space swing · Q eat a berry<br>
-       1–4 choose a building, click to place it · Esc pause · M mute</p>
+       1–4 choose a building, tap or click to place it · Esc pause · M mute</p>
   </div>
 </div>
 

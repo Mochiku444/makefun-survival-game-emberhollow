@@ -75,3 +75,13 @@ Bugs found by this QA and fixed before delivery:
   was performed; survival systems were exercised through the live
   automated run and the staged night scene, and the simulation rules
   (hunger/cold/heal rates) are readable in game/src/config.js.
+
+## Bug-fix round addendum (2026-12-01)
+
+Four targeted defects were reproduced, fixed, and regression-tested
+(full record: BUGFIX-REPORT.md): touch building (Pointer Events
+rebuild), HUD overflow at narrow widths, toast/touch-button overlap,
+and per-source Gloom light-fear. scripts/regression.mjs: 42/42 PASS;
+scripts/capture.mjs re-run: 18/18 PASS; repro script confirms all
+four original failures fixed. All touch evidence is Chromium
+emulation, not a physical device.

@@ -41,6 +41,20 @@ EH.lightAt = function lightAt(structures, x, y) {
   return best;
 };
 
+// The single structure whose light covers a point most strongly, or
+// null in open dark. Light is per-source: a keeper lit by campfire A
+// gains no claim on torch B's circle.
+EH.lightSourceAt = function lightSourceAt(structures, x, y) {
+  let best = null, bestMargin = 0;
+  for (const s of structures) {
+    const def = EH.STRUCTURES[s.kind];
+    if (!def.light) continue;
+    const margin = def.light - Math.hypot(s.x - x, s.y - y);
+    if (margin > bestMargin) { bestMargin = margin; best = s; }
+  }
+  return best;
+};
+
 // Move a Gloom for one step. It steers for the keeper, slides along
 // walls, and halts at the edge of any light it fears — unless the
 // keeper stands in that same light, in which case it creeps halfway.
@@ -52,14 +66,17 @@ EH.stepGloom = function stepGloom(gloom, player, structures, dt, time) {
   let mx = (dx / dist) * Math.cos(wob) - (dy / dist) * Math.sin(wob);
   let my = (dx / dist) * Math.sin(wob) + (dy / dist) * Math.cos(wob);
 
-  // Fear of light: sample the ground just ahead; if it is lit and the
-  // keeper is not standing in that light, refuse to advance.
+  // Fear of light, per source: sample the ground just ahead and find
+  // WHICH fire lights it. A Gloom refuses to enter that fire's circle
+  // unless the keeper stands in that same fire's light — being lit by
+  // a different fire across the hollow grants no passage.
   const aheadX = gloom.x + mx * 30, aheadY = gloom.y + my * 30;
-  const lightAhead = EH.lightAt(structures, aheadX, aheadY);
-  const keeperLit = EH.lightAt(structures, player.x, player.y) > 0;
+  const aheadSource = EH.lightSourceAt(structures, aheadX, aheadY);
   let speedScale = 1;
-  if (lightAhead > 0 && !keeperLit) speedScale = 0;
-  else if (lightAhead > 0 && keeperLit) speedScale = 0.35;
+  if (aheadSource) {
+    const keeperSource = EH.lightSourceAt(structures, player.x, player.y);
+    speedScale = keeperSource === aheadSource ? 0.35 : 0;
+  }
 
   let nx = gloom.x + (mx * gloom.speed * speedScale + gloom.knockX) * dt;
   let ny = gloom.y + (my * gloom.speed * speedScale + gloom.knockY) * dt;

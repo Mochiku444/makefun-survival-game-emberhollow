@@ -317,7 +317,7 @@ EH.Game = {
     }
     S.buildMode = kind;
     EH.Audio.click();
-    this.say(`Placing ${EH.STRUCTURES[kind].label} — click the ground, right-click to cancel`);
+    this.say(`Placing ${EH.STRUCTURES[kind].label} — tap or click the ground to place it`);
   },
 
   updateGhost() {
