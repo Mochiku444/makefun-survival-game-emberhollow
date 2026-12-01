@@ -218,12 +218,12 @@ for (const [w, h] of [[320, 568], [360, 800], [390, 844], [412, 915]]) {
     const dx0 = gd.x; EH.stepGloom(gd, S.player, S.structures, 1, 0);
     return {
       keeperInA_gloomAtB: run(1000, 1000, 1505),  // must be 0 (held)
-      keeperInB_gloomAtB: run(1400, 1000, 1505),  // same source: creep >0 but < full step (~59)
+      keeperInB_gloomAtB: run(1400, 1000, 1505),  // same source: must ALSO be 0 (desktop-polish fix: no creep into the keeper's own light — playthrough v2 evidence)
       keeperDark_gloomAtB: Math.round((gd.x - dx0) * 10) / 10, // toward-keeper movement: must be 0
     };
   });
   check('Gloom held at Torch B while keeper lit by Campfire A', r.keeperInA_gloomAtB === 0, JSON.stringify(r));
-  check('Gloom still creeps when keeper shares ITS light (challenge preserved)', r.keeperInB_gloomAtB > 5 && r.keeperInB_gloomAtB < 50, JSON.stringify(r));
+  check('Gloom held at Torch B even when keeper stands in that same light', r.keeperInB_gloomAtB === 0, JSON.stringify(r));
   check('Gloom held at any light when keeper is in the dark', r.keeperDark_gloomAtB === 0, JSON.stringify(r));
   await ctx.close();
 }

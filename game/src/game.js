@@ -316,6 +316,12 @@ EH.Game = {
       return;
     }
     S.buildMode = kind;
+    // Armed from the keyboard before the pointer has ever moved: the
+    // ghost would sit at the world origin, far off screen. Start it
+    // beside the keeper instead; the first real pointer move takes over.
+    if (!EH.Input.pointerSeen) {
+      EH.Input.pointerWorld = { x: S.player.x + 56, y: S.player.y + 36 };
+    }
     EH.Audio.click();
     this.say(`Placing ${EH.STRUCTURES[kind].label} — tap or click the ground to place it`);
   },

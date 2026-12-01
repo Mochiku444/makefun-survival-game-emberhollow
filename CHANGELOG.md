@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.0 — 2026-12-01 (desktop polish round, local only — not pushed)
+
+- Gloom light-fear corrected: a Gloom now halts at the edge of ANY
+  light. The 1.0.1 same-source creep let five night-1 Glooms walk
+  through the keeper's own campfire light and kill him while he stood
+  in it (recorded playthrough evidence in DESKTOP-POLISH-REPORT.md) —
+  light is safety again, as the game promises.
+- Build ghost spawns beside the keeper when a build is armed from the
+  keyboard before the mouse has ever moved (was: world origin).
+- HUD buttons give up keyboard focus after a click, so Enter can
+  never re-press a button mid-game; quality select blurs on change.
+- Screenshots re-captured from this build; new QA tooling:
+  scripts/desktop-controls.mjs, scripts/perf.mjs,
+  scripts/playthrough.mjs. Full evidence in DESKTOP-POLISH-REPORT.md.
+
 ## 1.0.1 — 2026-12-01 (bug-fix round, local only — not pushed)
 
 - Touch building works: input rebuilt on Pointer Events — in build

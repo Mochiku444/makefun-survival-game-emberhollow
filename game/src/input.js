@@ -11,6 +11,7 @@ window.EH = window.EH || {};
 
 EH.Input = {
   pointerWorld: { x: 0, y: 0 },
+  pointerSeen: false, // true once the pointer has really moved or pressed
   touch: { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 },
   buildPointerId: null,
 
@@ -51,6 +52,7 @@ EH.Input = {
 
     canvas.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'mouse') {
+        this.pointerSeen = true;
         this.pointerWorld = toWorld(e.clientX, e.clientY);
         return;
       }
@@ -76,6 +78,7 @@ EH.Input = {
       try { canvas.setPointerCapture(e.pointerId); } catch { /* capture is best-effort */ }
 
       if (e.pointerType === 'mouse') {
+        this.pointerSeen = true;
         this.pointerWorld = toWorld(e.clientX, e.clientY);
         if (e.button === 2) {
           if (G.state.buildMode) { G.state.buildMode = null; G.state.ghost = null; }
@@ -102,6 +105,7 @@ EH.Input = {
       if (G.state.buildMode) {
         if (this.buildPointerId === null) {
           this.buildPointerId = e.pointerId;
+          this.pointerSeen = true;
           this.pointerWorld = toWorld(e.clientX, e.clientY);
         }
         return;

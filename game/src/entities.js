@@ -41,23 +41,14 @@ EH.lightAt = function lightAt(structures, x, y) {
   return best;
 };
 
-// The single structure whose light covers a point most strongly, or
-// null in open dark. Light is per-source: a keeper lit by campfire A
-// gains no claim on torch B's circle.
-EH.lightSourceAt = function lightSourceAt(structures, x, y) {
-  let best = null, bestMargin = 0;
-  for (const s of structures) {
-    const def = EH.STRUCTURES[s.kind];
-    if (!def.light) continue;
-    const margin = def.light - Math.hypot(s.x - x, s.y - y);
-    if (margin > bestMargin) { bestMargin = margin; best = s; }
-  }
-  return best;
-};
-
 // Move a Gloom for one step. It steers for the keeper, slides along
-// walls, and halts at the edge of any light it fears — unless the
-// keeper stands in that same light, in which case it creeps halfway.
+// walls, and halts at the edge of any light it fears. (An earlier
+// build let a Gloom creep at 0.35x into the very light the keeper
+// stood in; a recorded playthrough — keeper at fireD=30, lit the
+// whole time — died on night 1 in about ten seconds to five Glooms
+// that walked through the campfire's circle. That broke the game's
+// own promise, "its light will hold the Glooms back", so the creep
+// is gone: lit ground ahead means a full halt, whichever fire it is.)
 EH.stepGloom = function stepGloom(gloom, player, structures, dt, time) {
   if (gloom.dissolving > 0) { gloom.dissolving += dt; return; }
   const dx = player.x - gloom.x, dy = player.y - gloom.y;
@@ -66,17 +57,10 @@ EH.stepGloom = function stepGloom(gloom, player, structures, dt, time) {
   let mx = (dx / dist) * Math.cos(wob) - (dy / dist) * Math.sin(wob);
   let my = (dx / dist) * Math.sin(wob) + (dy / dist) * Math.cos(wob);
 
-  // Fear of light, per source: sample the ground just ahead and find
-  // WHICH fire lights it. A Gloom refuses to enter that fire's circle
-  // unless the keeper stands in that same fire's light — being lit by
-  // a different fire across the hollow grants no passage.
+  // Fear of light: sample the ground just ahead. If any fire lights
+  // it, the Gloom holds at the edge — light is safety, as promised.
   const aheadX = gloom.x + mx * 30, aheadY = gloom.y + my * 30;
-  const aheadSource = EH.lightSourceAt(structures, aheadX, aheadY);
-  let speedScale = 1;
-  if (aheadSource) {
-    const keeperSource = EH.lightSourceAt(structures, player.x, player.y);
-    speedScale = keeperSource === aheadSource ? 0.35 : 0;
-  }
+  const speedScale = EH.lightAt(structures, aheadX, aheadY) > 0 ? 0 : 1;
 
   let nx = gloom.x + (mx * gloom.speed * speedScale + gloom.knockX) * dt;
   let ny = gloom.y + (my * gloom.speed * speedScale + gloom.knockY) * dt;

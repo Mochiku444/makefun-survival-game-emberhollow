@@ -54,7 +54,14 @@ window.EH = window.EH || {};
     EH.Audio.ensure();
     $('muteBtn').textContent = EH.Audio.toggleMute() ? '🔇 Sound off' : '🔊 Sound on';
   });
-  $('qualitySel').addEventListener('change', (e) => applyQuality(e.target.value));
+  $('qualitySel').addEventListener('change', (e) => { applyQuality(e.target.value); e.target.blur(); });
+  // Desktop focus hygiene: a clicked button keeps keyboard focus, and
+  // from then on Enter would re-press it while the player means to
+  // play. Hand focus back to the game after every button click.
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest ? e.target.closest('button') : null;
+    if (b) b.blur();
+  });
   for (const btn of document.querySelectorAll('[data-build]')) {
     btn.addEventListener('click', () => { EH.Audio.ensure(); G.armBuild(btn.dataset.build); });
   }
