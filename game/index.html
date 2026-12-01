@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EMBERHOLLOW — keep the fire lit</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3c3 6 8 9 8 16a8 8 0 1 1-16 0c0-7 5-10 8-16z' fill='%23F0915C'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --cream:#FFF1D6; --peach:#F6D1BD; --sage:#C8D5B9; --pink:#E8C2C8;
+    --brown:#806B5A; --ink:#5C4A38; --panel:rgba(255,246,227,0.92);
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ height:100%; overflow:hidden; background:#B7CBA4; }
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink);
+    height:100dvh; touch-action:none; -webkit-user-select:none; user-select:none;
+  }
+  canvas#game{ position:fixed; inset:0; display:block; touch-action:none; }
+
+  /* — HUD — */
+  #hud{ position:fixed; inset:0; pointer-events:none; opacity:0; transition:opacity .3s;
+    padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right))
+            calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left)); }
+  #hud.show{ opacity:1; }
+  .panel{ background:var(--panel); border:2px solid rgba(128,107,90,.45); border-radius:14px;
+    box-shadow:0 3px 10px rgba(92,74,56,.18); }
+  #stats{ position:absolute; top:inherit; left:inherit; }
+  #stats{ position:relative; float:left; padding:9px 12px; width:min(248px,44vw); pointer-events:auto; }
+  .barRow{ display:flex; align-items:center; gap:8px; margin:3px 0; }
+  .barLabel{ font-size:clamp(11px,1.6vw,13px); font-weight:700; width:104px; }
+  .bar{ flex:1; height:11px; border-radius:6px; background:rgba(128,107,90,.25); overflow:hidden; }
+  .barFill{ height:100%; border-radius:6px; transition:width .25s; }
+  #hpFill{ background:#A5C292; } #hungerFill{ background:#E8A2B0; }
+  #dayRow{ display:flex; align-items:center; gap:8px; margin-top:5px; }
+  #dial{ position:relative; width:30px; height:30px; border-radius:50%; flex:none;
+    background:linear-gradient(#B9DCE8 0 50%, #3A3348 50% 100%); border:2px solid rgba(128,107,90,.6); }
+  #dialNeedle{ position:absolute; left:50%; top:50%; width:2.6px; height:12px; background:#FFF6E3;
+    border:1.4px solid var(--brown); border-radius:2px; transform-origin:50% 0; }
+  #dayLabel{ font-size:clamp(11px,1.6vw,13px); font-weight:700; }
+  #nightLabel{ font-size:clamp(11px,1.6vw,13px); font-weight:700; margin-left:auto; }
+
+  #inv{ clear:left; float:left; margin-top:8px; padding:7px 10px; display:flex; gap:12px; pointer-events:auto; }
+  .invItem{ font-size:clamp(13px,2vw,16px); font-weight:800; display:flex; align-items:center; gap:4px; }
+  .invItem small{ font-weight:600; font-size:10px; opacity:.75; }
+
+  #buildPanel{ position:absolute; right:calc(10px + env(safe-area-inset-right)); top:calc(8px + env(safe-area-inset-top));
+    padding:9px; display:flex; flex-direction:column; gap:6px; pointer-events:auto; width:min(178px,40vw); }
+  #buildPanel h3{ font-size:12px; letter-spacing:.06em; text-transform:uppercase; opacity:.8; text-align:center; }
+  .buildBtn{ font:inherit; font-size:clamp(11px,1.7vw,13px); font-weight:700; text-align:left;
+    padding:7px 9px; border-radius:10px; border:2px solid rgba(128,107,90,.4); background:#FFF6E3;
+    color:var(--ink); cursor:pointer; min-height:40px; }
+  .buildBtn small{ display:block; font-weight:600; font-size:10px; opacity:.75; }
+  .buildBtn.armed{ background:var(--pink); border-color:var(--brown); }
+  .buildBtn.cant{ opacity:.55; }
+  #sysRow{ display:flex; gap:6px; }
+  .sysBtn{ flex:1; font:inherit; font-size:11px; font-weight:700; padding:6px 4px; border-radius:9px;
+    border:2px solid rgba(128,107,90,.4); background:#FFF6E3; color:var(--ink); cursor:pointer; min-height:36px; }
+  #qualitySel{ flex:1; font:inherit; font-size:11px; font-weight:700; border-radius:9px;
+    border:2px solid rgba(128,107,90,.4); background:#FFF6E3; color:var(--ink); min-height:36px; }
+
+  #toast{ position:absolute; left:50%; bottom:calc(86px + env(safe-area-inset-bottom)); transform:translateX(-50%);
+    max-width:min(560px,88vw); text-align:center; padding:9px 16px; font-weight:700;
+    font-size:clamp(12px,2vw,15px); opacity:0; transition:opacity .25s; pointer-events:none; }
+  #toast.show{ opacity:1; }
+  #controlsHint{ position:absolute; left:50%; bottom:calc(10px + env(safe-area-inset-bottom)); transform:translateX(-50%);
+    padding:6px 14px; font-size:clamp(10px,1.5vw,12px); font-weight:600; white-space:nowrap; }
+  #touchBtns{ position:absolute; right:calc(12px + env(safe-area-inset-right)); bottom:calc(52px + env(safe-area-inset-bottom));
+    display:none; gap:10px; pointer-events:auto; }
+  body.shot-mode #touchBtns{ display:none !important; }
+  .touchBtn{ width:58px; height:58px; border-radius:50%; font-size:22px; border:2px solid rgba(128,107,90,.5);
+    background:var(--panel); color:var(--ink); cursor:pointer; }
+  @media (pointer:coarse){ #touchBtns{ display:flex; } #controlsHint{ display:none; } }
+  @media (max-width:480px){
+    #inv{ gap:7px; padding:5px 8px; }
+    .invItem small{ display:none; }
+    #buildPanel{ width:132px; }
+  }
+  #stick{ position:fixed; width:110px; height:110px; border-radius:50%; display:none; z-index:5;
+    border:2px solid rgba(255,246,227,.8); background:rgba(255,246,227,.18); pointer-events:none; }
+  #stickKnob{ position:absolute; left:50%; top:50%; width:46px; height:46px; margin:-23px 0 0 -23px;
+    border-radius:50%; background:rgba(255,246,227,.75); }
+
+  /* — screens — */
+  .screen{ position:fixed; inset:0; display:none; align-items:center; justify-content:center;
+    background:rgba(35,32,56,.38); z-index:10; padding:16px; }
+  .screen.show{ display:flex; }
+  .card{ background:var(--panel); border:2px solid rgba(128,107,90,.5); border-radius:20px;
+    padding:clamp(18px,4vw,34px); max-width:min(520px,94vw); text-align:center;
+    box-shadow:0 12px 34px rgba(35,32,56,.35); max-height:92dvh; overflow:auto; }
+  .card h1{ font-size:clamp(30px,6.4vw,46px); letter-spacing:.04em; color:var(--ink); }
+  .card h1 .ember{ color:#D96C5C; }
+  .card p{ margin:10px 0; font-size:clamp(13px,2.2vw,15.5px); line-height:1.45; }
+  .bigBtn{ font:inherit; font-size:clamp(16px,2.6vw,19px); font-weight:800; cursor:pointer;
+    background:var(--sage); color:var(--ink); border:2.4px solid var(--brown); border-radius:14px;
+    padding:13px 30px; margin-top:10px; min-height:52px; }
+  .bigBtn:hover{ background:var(--pink); }
+  .keys{ font-size:12.5px; opacity:.85; line-height:1.7; }
+  #finalStats{ font-size:15px; line-height:1.7; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div id="stats" class="panel">
+    <div class="barRow"><span class="barLabel" id="hpText">♥ Health 100</span><div class="bar"><div class="barFill" id="hpFill"></div></div></div>
+    <div class="barRow"><span class="barLabel" id="hungerText">🍓 Hunger 100</span><div class="bar"><div class="barFill" id="hungerFill"></div></div></div>
+    <div id="dayRow">
+      <div id="dial"><div id="dialNeedle"></div></div>
+      <span id="dayLabel">Day 1 · Morning</span><span id="nightLabel">🌙 0 · 👻 0</span>
+    </div>
+  </div>
+  <div id="inv" class="panel">
+    <span class="invItem">🪵 <span id="invWood">0</span> <small>wood</small></span>
+    <span class="invItem">🪨 <span id="invStone">0</span> <small>stone</small></span>
+    <span class="invItem">🍓 <span id="invBerry">0</span> <small>berry</small></span>
+  </div>
+  <div id="buildPanel" class="panel">
+    <h3>Build</h3>
+    <button class="buildBtn" data-build="campfire">🔥 Campfire <small>5 wood + 2 stone · big light, heals</small></button>
+    <button class="buildBtn" data-build="torch">🕯️ Torch <small>2 wood · small light</small></button>
+    <button class="buildBtn" data-build="wall">🧱 Wall <small>3 wood + 1 stone · blocks Glooms</small></button>
+    <button class="buildBtn" data-build="tent">⛺ Tent <small>6 wood · sleep by a fire</small></button>
+    <div id="sysRow">
+      <button class="sysBtn" id="pauseBtn">⏸ Pause</button>
+      <button class="sysBtn" id="muteBtn">🔊 Sound on</button>
+      <select id="qualitySel" aria-label="Graphics quality">
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+      </select>
+    </div>
+  </div>
+  <div id="toast" class="panel"></div>
+  <div id="controlsHint" class="panel">WASD move · E gather · Space swing · Q eat berry · 1–4 build · Esc pause · M mute</div>
+  <div id="touchBtns">
+    <button class="touchBtn" id="eatBtn" aria-label="Eat berry">🍓</button>
+    <button class="touchBtn" id="swingBtn" aria-label="Swing">🪵</button>
+    <button class="touchBtn" id="gatherBtn" aria-label="Gather">✋</button>
+  </div>
+</div>
+<div id="stick"><div id="stickKnob"></div></div>
+
+<div class="screen show" id="title">
+  <div class="card">
+    <h1>EMBER<span class="ember">HOLLOW</span></h1>
+    <p>You are <b>Wren</b>, keeper of a pastel hollow. By day you gather.
+       By night the <b>Glooms</b> come out of the trees and the cold comes with them.</p>
+    <p>Keep a fire lit. Keep your stomach full.<br>See how many nights the hollow lets you keep.</p>
+    <button class="bigBtn" id="startBtn">▶ &nbsp;SURVIVE</button>
+    <p class="keys">WASD / arrows move · E gather · Space swing · Q eat a berry<br>
+       1–4 choose a building, click to place it · Esc pause · M mute</p>
+  </div>
+</div>
+
+<div class="screen" id="pause">
+  <div class="card">
+    <h1>Paused</h1>
+    <p>The hollow waits for you.</p>
+    <button class="bigBtn" id="resumeBtn">▶ &nbsp;RESUME</button>
+  </div>
+</div>
+
+<div class="screen" id="gameover">
+  <div class="card">
+    <h1>The hollow goes dark</h1>
+    <p>Wren's fire is out — but the hollow remembers a good keeper.</p>
+    <p id="finalStats"></p>
+    <button class="bigBtn" id="againBtn">↻ &nbsp;KEEP AGAIN</button>
+  </div>
+</div>
+
+<script src="src/config.js"></script>
+<script src="src/random.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/world.js"></script>
+<script src="src/entities.js"></script>
+<script src="src/render.js"></script>
+<script src="src/game.js"></script>
+<script src="src/input.js"></script>
+<script src="src/shots.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
