@@ -33,3 +33,7 @@ the competition opened.
 - Automated Chromium QA (scripts/capture.mjs, 18 checks) that plays
   the game and captures the four review screenshots from staged
   scenes; a dawn-wrap robustness fix from the same QA round.
+- Level 3 review polish before submission: the cover scene now
+  stages a working camp (campfire, tent, torch) around the gathering
+  keeper, the stats panel no longer wraps its day row at judging
+  size, and meadow patches sit closer to the base tone.

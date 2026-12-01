@@ -35,7 +35,13 @@ EH.Shots = {
     const stock = (wood, stone, berry) => { S.inventory.wood = wood; S.inventory.stone = stone; S.inventory.berry = berry; };
 
     if (name === 'day') {
-      setPhase(0.16);
+      // The cover: mid-afternoon at a working camp — Wren chops a
+      // tree beside his own campfire and tent, so the first frame a
+      // judge sees already holds gathering AND something built.
+      setPhase(0.3);
+      build('campfire', -88, 48);
+      build('tent', -168, -58);
+      build('torch', 120, 64);
       const tree = near('tree', 52, -18);
       near('bush', -64, 26);
       near('rock', 96, 52);

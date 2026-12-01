@@ -32,8 +32,9 @@ EH.Render.draw = function draw(ctx, S, view) {
   ctx.save();
   ctx.translate(-view.camX, -view.camY);
 
-  // Meadow patches — two soft sage tones in broad blobs.
-  ctx.fillStyle = '#C8D5B9';
+  // Meadow patches — a sage tone close to the base, so the blobs
+  // read as mown clearings, never as hard pale circles.
+  ctx.fillStyle = '#BFCFB0';
   for (const blob of S.meadowBlobs) {
     ctx.beginPath(); ctx.ellipse(blob.x, blob.y, blob.rx, blob.ry, blob.rot, 0, 7); ctx.fill();
   }

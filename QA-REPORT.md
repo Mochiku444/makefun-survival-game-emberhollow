@@ -41,6 +41,12 @@ Bugs found by this QA and fixed before delivery:
    fixed the scene's hit count.
 4. At 360 px wide the inventory panel overlapped the build panel —
    fixed with a narrow-screen CSS rule; re-measured: no overlap.
+5. Level 3 review fixes: the stats panel's day row wrapped at
+   judging size (fixed: wider panel, no-wrap labels — verified in
+   the re-captured screenshots), the cover scene was re-staged as a
+   working camp (campfire, tent and torch around the gathering
+   keeper), and meadow patches were softened toward the base tone.
+   Full QA re-run after the fixes: 18/18 PASS again.
 
 ## Responsive checks (bounding boxes measured in Chromium)
 

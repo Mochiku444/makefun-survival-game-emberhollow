@@ -26,7 +26,7 @@
   .panel{ background:var(--panel); border:2px solid rgba(128,107,90,.45); border-radius:14px;
     box-shadow:0 3px 10px rgba(92,74,56,.18); }
   #stats{ position:absolute; top:inherit; left:inherit; }
-  #stats{ position:relative; float:left; padding:9px 12px; width:min(248px,44vw); pointer-events:auto; }
+  #stats{ position:relative; float:left; padding:9px 12px; width:min(282px,46vw); pointer-events:auto; }
   .barRow{ display:flex; align-items:center; gap:8px; margin:3px 0; }
   .barLabel{ font-size:clamp(11px,1.6vw,13px); font-weight:700; width:104px; }
   .bar{ flex:1; height:11px; border-radius:6px; background:rgba(128,107,90,.25); overflow:hidden; }
@@ -37,8 +37,8 @@
     background:linear-gradient(#B9DCE8 0 50%, #3A3348 50% 100%); border:2px solid rgba(128,107,90,.6); }
   #dialNeedle{ position:absolute; left:50%; top:50%; width:2.6px; height:12px; background:#FFF6E3;
     border:1.4px solid var(--brown); border-radius:2px; transform-origin:50% 0; }
-  #dayLabel{ font-size:clamp(11px,1.6vw,13px); font-weight:700; }
-  #nightLabel{ font-size:clamp(11px,1.6vw,13px); font-weight:700; margin-left:auto; }
+  #dayLabel{ font-size:clamp(11px,1.6vw,13px); font-weight:700; white-space:nowrap; }
+  #nightLabel{ font-size:clamp(11px,1.6vw,13px); font-weight:700; margin-left:auto; white-space:nowrap; }
 
   #inv{ clear:left; float:left; margin-top:8px; padding:7px 10px; display:flex; gap:12px; pointer-events:auto; }
   .invItem{ font-size:clamp(13px,2vw,16px); font-weight:800; display:flex; align-items:center; gap:4px; }
